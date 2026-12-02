@@ -77,6 +77,12 @@ La aplicación procesa la foto en memoria y no la guarda en disco ni en registro
 
 Cada solicitud genera una imagen JPEG de 1024 × 1536 en calidad media con GPT‑Image‑2.6 Flare. El servidor admite una edición a la vez y hasta diez por hora por proceso. El límite se reinicia al reiniciar el proceso. El registro operativo incluye duración, estado y los tokens que reporte el proveedor. Para calcular el costo, multiplica los tokens de foto de entrada, instrucciones y salida por sus respectivas tarifas. [Tarifas de GPT‑Image‑2.6 Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare)
 
+#### Verificación del 1 de diciembre de 2026
+
+El servicio publicado respondió en modo `openai`. Una solicitud con una foto sintética autorizada, el outfit **Vestido de celebración** y el maquillaje **Brillo de celebración** devolvió un JPEG real en 9,8 segundos. La comparación visual conservó el parecido, el tono de piel y la pose. Se observaron el vestido verde salvia, las sandalias, el bolso y el maquillaje seleccionado. El JavaScript publicado se revisó en busca de credenciales y referencias al proveedor. [Beauty & Fashion en Render](https://proyecto-chicas.onrender.com/)
+
+El panel de uso de OpenAI mostró 2.830 tokens totales en el período consultado. Se reportó un gasto de US$0,05 en el panel de OpenAI, que muestra el importe redondeado. El resultado de la prueba real sirve para revisar la rama F7-01 antes de integrarla en `main`.
+
 ## Límites del MVP
 
 - Las recomendaciones usan el catálogo local y las preferencias seleccionadas. La edición del probador es opcional.
