@@ -14,7 +14,7 @@ export function ResultsView({ outfits, makeups }: ResultsViewProps) {
       <h2 id="outfit-results-title">Outfits para tu ocasión</h2>
       {outfits.length === 0 ? <Card><p>No hay outfits para mostrar. Puedes cambiar tus preferencias o explorar el catálogo.</p></Card> :
         <div className="steps">{outfits.map(outfit => <Card key={outfit.id}>
-          <img src={outfit.imagen} alt={`Ilustración de referencia de vestimenta: ${outfit.nombre}`} style={referenceImageStyle} />
+          <img src={outfit.imagen} alt={`Imagen de referencia de vestimenta: ${outfit.nombre}`} style={referenceImageStyle} />
           <p className="muted">Ilustración de referencia</p>
           <h3>{outfit.nombre}</h3>
           <p>{outfit.descripcion}</p>

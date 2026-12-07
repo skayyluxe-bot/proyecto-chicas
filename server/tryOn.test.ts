@@ -66,7 +66,7 @@ describe('Servicio del probador virtual', () => {
       const response = await service.submit()
       expect(response.status).toBe(200)
       expect(response.headers.get('cache-control')).toBe('no-store')
-      expect(await response.json()).toMatchObject({ imageUrl: expect.stringContaining('outfit-casual.svg'), simulated: true })
+      expect(await response.json()).toMatchObject({ imageUrl: expect.stringContaining('of-fiesta-02.jpg'), simulated: true })
     }
     const limited = await service.submit()
     expect(limited.status).toBe(429)

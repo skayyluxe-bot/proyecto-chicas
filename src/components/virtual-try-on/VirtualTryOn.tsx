@@ -31,7 +31,7 @@ function PhotoComparison({ photo, result }: { photo: File; result: TryOnResult }
       <figcaption>Antes · Tu foto</figcaption>
     </figure>
     <figure>
-      <img src={result.imageUrl} alt={result.simulated ? 'Ilustración del outfit elegido' : 'Tu fotografía con el look elegido'} />
+      <img src={result.imageUrl} alt={result.simulated ? 'Imagen del outfit elegido' : 'Tu fotografía con el look elegido'} />
       <figcaption>{result.simulated ? 'Después · Ilustración de ejemplo' : 'Después · Aproximación del look'}</figcaption>
     </figure>
   </div>
