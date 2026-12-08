@@ -49,10 +49,11 @@ async function readPhoto(request: IncomingMessage) {
   return { photo: new Blob(chunks, { type }), photoType }
 }
 
-function buildPrompt(outfit: Outfit, makeup: Makeup) {
+function buildPrompt(outfit: Outfit | undefined, makeup: Makeup) {
   return [
-    'Edita esta foto para visualizar el look que eligió la persona. Cambia solo la ropa, los accesorios y el maquillaje.',
-    `Outfit: ${outfit.nombre}. ${outfit.descripcion} Prendas y accesorios: ${outfit.prendas.join(', ')}.`,
+    outfit ? 'Edita esta foto para visualizar el look que eligió la persona. Cambia solo la ropa, los accesorios y el maquillaje.'
+      : 'Aplica únicamente el maquillaje indicado sobre el rostro visible. Mantén el pelo, la ropa y los accesorios originales. No retoques la piel ni cambies la forma de los rasgos.',
+    ...(outfit ? [`Outfit: ${outfit.nombre}. ${outfit.descripcion} Prendas y accesorios: ${outfit.prendas.join(', ')}.`] : []),
     `Maquillaje: ${makeup.nombre}. ${makeup.descripcion}`,
     'Conserva los rasgos faciales, el tono de piel, las proporciones, la pose y el fondo. Mantén el encuadre original en lo posible.',
     'Entrega una sola foto realista sin texto ni decoración adicional.',
@@ -91,9 +92,12 @@ export function createTryOnHandler({
     try {
       if (availableMode === 'disabled' || request.headers[tryOnHeaders.mode] !== availableMode) throw new TryOnError(503)
       if (request.headers[tryOnHeaders.consent] !== 'true') throw new TryOnError(400)
-      const outfit = outfits.find(item => item.id === request.headers[tryOnHeaders.outfit])
+      const target = request.headers[tryOnHeaders.target]
+      const outfitId = request.headers[tryOnHeaders.outfit]
+      if ((target !== undefined && target !== 'makeup') || (target === 'makeup' && outfitId !== undefined)) throw new TryOnError(400)
+      const outfit = outfits.find(item => item.id === outfitId)
       const makeup = makeups.find(item => item.id === request.headers[tryOnHeaders.makeup])
-      if (!outfit || !makeup || !outfit.ocasiones.some(occasion => makeup.ocasiones.includes(occasion))) throw new TryOnError(400)
+      if (!makeup || (target !== 'makeup' && !outfit?.ocasiones.some(occasion => makeup.ocasiones.includes(occasion)))) throw new TryOnError(400)
       if (active) throw new TryOnError(429)
       active = acquired = true
 
@@ -111,7 +115,7 @@ export function createTryOnHandler({
       editTimes.push(started)
 
       if (availableMode === 'simulated') {
-        const result: TryOnResult = { imageUrl: outfit.imagen, simulated: true }
+        const result: TryOnResult = { imageUrl: outfit?.imagen ?? makeup.imagen, simulated: true }
         return json(response, 200, result)
       }
       const result = await edit!({ ...input, prompt: buildPrompt(outfit, makeup) }, signal)

@@ -69,6 +69,8 @@ La configuración `render.yaml` prepara un servicio web Node.js. El comando de c
 
 El probador queda deshabilitado si no hay configuración de modo. Para una prueba controlada sin OpenAI, usa `TRY_ON_MODE=simulated` y una imagen de prueba autorizada. Comprueba que se puede abrir la consulta sin foto y que una edición consentida devuelve la ilustración. Después, vuelve a `disabled` antes de compartir el sitio.
 
+En **Resultados → Probador virtual**, elige **Solo maquillaje con foto facial** para tomar una foto con la cámara frontal o cargarla desde la galería. La cámara en directo requiere HTTPS o `localhost` y permiso del navegador. Elige un maquillaje recomendado y autoriza el envío para ver la comparación. La modalidad facial conserva el encuadre y pide cambiar únicamente el maquillaje.
+
 ### Activación en F7-01
 
 Una vez integradas las fases anteriores, configura `OPENAI_API_KEY` en los secretos del servidor de pruebas y cambia allí `TRY_ON_MODE` a `openai`. Mantén la clave fuera del repositorio y de las variables `VITE_`. Con la clave ausente, el modo real permanece desactivado. Para desactivarlo manualmente, cambia a `disabled` y reinicia el servicio.

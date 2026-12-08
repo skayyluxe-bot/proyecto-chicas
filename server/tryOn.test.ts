@@ -10,7 +10,6 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 const headers = {
   'Content-Type': 'image/png',
   [tryOnHeaders.consent]: 'true',
-  [tryOnHeaders.outfit]: 'of-fiesta-02',
   [tryOnHeaders.makeup]: 'mk-fiesta-natural',
   [tryOnHeaders.mode]: 'simulated',
 }
@@ -26,7 +25,7 @@ async function serve(handler: ReturnType<typeof createTryOnHandler>) {
     mode: async () => (await fetch(url)).json(),
     submit: (patch?: Record<string, string>, body = png) => fetch(url, {
       method: 'POST',
-      headers: { ...headers, ...patch },
+      headers: { ...headers, ...(patch?.[tryOnHeaders.target] === 'makeup' ? {} : { [tryOnHeaders.outfit]: 'of-fiesta-02' }), ...patch },
       body: new Uint8Array(body),
     }),
   }
@@ -37,6 +36,16 @@ afterEach(async () => {
 })
 
 describe('Servicio del probador virtual', () => {
+  it('solicita únicamente maquillaje cuando la foto es facial', async () => {
+    const edit = vi.fn().mockResolvedValue({ imageUrl: 'data:image/jpeg;base64,QUJD', usage: {} })
+    const service = await serve(createTryOnHandler({ mode: 'openai', edit, log: vi.fn() }))
+    const patch = { [tryOnHeaders.mode]: 'openai', [tryOnHeaders.target]: 'makeup' }
+    expect((await service.submit({ ...patch, [tryOnHeaders.outfit]: 'of-fiesta-02' })).status).toBe(400)
+    expect((await service.submit(patch)).status).toBe(200)
+    expect(edit.mock.calls[0][0].prompt).toContain('Aplica únicamente el maquillaje')
+    expect(edit.mock.calls[0][0].prompt).toContain('Luz de noche')
+    expect(edit.mock.calls[0][0].prompt).not.toContain('Outfit:')
+  })
   it('mantiene deshabilitada la edición sin clave o sin activación explícita', async () => {
     const service = await serve(configuredTryOn({ TRY_ON_MODE: 'openai' }))
     expect(await service.mode()).toEqual({ mode: 'disabled' })

@@ -4,7 +4,9 @@ import { Link } from 'react-router-dom'
 import type { Makeup, Outfit } from '../../domain/types'
 import { Button } from '../Button'
 import { Card } from '../Card'
+import { PhotoPicker } from '../PhotoPicker'
 import type { TryOnMode, TryOnResult } from '../../domain/tryOn'
+import { FaceCamera } from './FaceCamera'
 import { getTryOnMode, requestTryOn } from './tryOnClient'
 import './virtualTryOn.css'
 
@@ -14,7 +16,7 @@ interface VirtualTryOnProps {
   makeups: Makeup[]
 }
 
-function PhotoComparison({ photo, result }: { photo: File; result: TryOnResult }) {
+function PhotoComparison({ photo, result, facial }: { photo: File; result: TryOnResult; facial: boolean }) {
   const original = useRef<HTMLImageElement>(null)
 
   useEffect(() => {
@@ -31,8 +33,8 @@ function PhotoComparison({ photo, result }: { photo: File; result: TryOnResult }
       <figcaption>Antes · Tu foto</figcaption>
     </figure>
     <figure>
-      <img src={result.imageUrl} alt={result.simulated ? 'Imagen del outfit elegido' : 'Tu fotografía con el look elegido'} />
-      <figcaption>{result.simulated ? 'Después · Ilustración de ejemplo' : 'Después · Aproximación del look'}</figcaption>
+      <img src={result.imageUrl} alt={result.simulated ? 'Imagen de ejemplo del catálogo' : facial ? 'Tu fotografía con el maquillaje elegido' : 'Tu fotografía con el look elegido'} />
+      <figcaption>{result.simulated ? 'Después · Ilustración de ejemplo' : facial ? 'Después · Aproximación del maquillaje' : 'Después · Aproximación del look'}</figcaption>
     </figure>
   </div>
 }
@@ -40,6 +42,8 @@ function PhotoComparison({ photo, result }: { photo: File; result: TryOnResult }
 export function VirtualTryOn({ photo, outfits, makeups }: VirtualTryOnProps) {
   const id = useId()
   const [mode, setMode] = useState<TryOnMode | null>(null)
+  const [makeupOnly, setMakeupOnly] = useState(false)
+  const [facePhoto, setFacePhoto] = useState<File | null>(null)
   const [outfitId, setOutfitId] = useState('')
   const [makeupId, setMakeupId] = useState('')
   const [consent, setConsent] = useState(false)
@@ -61,10 +65,19 @@ export function VirtualTryOn({ photo, outfits, makeups }: VirtualTryOnProps) {
 
   const outfit = outfits.find(item => item.id === outfitId)
   const makeup = makeups.find(item => item.id === makeupId)
+  const facial = makeupOnly || !outfits.length
+  const selectedPhoto = facial ? facePhoto : photo
+
+  function changeFacePhoto(file: File | null) {
+    setFacePhoto(file)
+    setConsent(false)
+    setResult(null)
+    setError('')
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!mode || mode === 'disabled' || !photo || !outfit || !makeup || !consent || activeRequest.current) return
+    if (!mode || mode === 'disabled' || !selectedPhoto || (!facial && !outfit) || !makeup || !consent || activeRequest.current) return
 
     const controller = new AbortController()
     activeRequest.current = controller
@@ -73,7 +86,7 @@ export function VirtualTryOn({ photo, outfits, makeups }: VirtualTryOnProps) {
     setResult(null)
 
     try {
-      const response = await requestTryOn({ photo, outfit, makeup, mode }, controller.signal)
+      const response = await requestTryOn({ photo: selectedPhoto, outfit: facial ? undefined : outfit, makeup, mode }, controller.signal)
       if (!controller.signal.aborted) setResult(response)
     } catch (failure) {
       if (!controller.signal.aborted) {
@@ -91,52 +104,72 @@ export function VirtualTryOn({ photo, outfits, makeups }: VirtualTryOnProps) {
       {mode === null ? <p role="status">Comprobando disponibilidad…</p> : mode === 'disabled' ? <>
         <p>El probador virtual aún no está disponible.</p>
         <Button disabled>Probar en mi foto</Button>
-      </> : !outfits.length || !makeups.length ? (
-        <p>Necesitas un outfit y un maquillaje recomendados para probar un look.</p>
-      ) : !photo ? <>
-        <p>Para probar un look completo, añade una foto de cuerpo entero, con el rostro visible y buena iluminación.</p>
-        <Link className="button button--secondary" to="/foto">Añadir una foto</Link>
-      </> : <>
-        <p>Elige el outfit y el maquillaje que quieres probar.</p>
+      </> : !makeups.length ? <p>Necesitas un maquillaje recomendado para probarlo.</p> : <>
+        <label htmlFor={`${id}-target`}>Qué quieres probar</label>
+        <select id={`${id}-target`} value={facial ? 'makeup' : 'look'} disabled={pending} onChange={event => {
+          setMakeupOnly(event.target.value === 'makeup')
+          setConsent(false)
+          setResult(null)
+          setError('')
+        }}>
+          {outfits.length > 0 && <option value="look">Outfit y maquillaje</option>}
+          <option value="makeup">Solo maquillaje con foto facial</option>
+        </select>
         {mode === 'simulated' && <p className="muted">Modo de prueba. El servidor devuelve una ilustración del catálogo. OpenAI no recibe tu foto.</p>}
-        <form onSubmit={submit}>
+        {facial && <>
+          <p>Mira de frente a la cámara y procura que el rostro esté bien iluminado y se vea completo.</p>
           <fieldset disabled={pending}>
-            <legend>Tu look</legend>
-            <label htmlFor={`${id}-outfit`}>Outfit recomendado</label>
-            <select id={`${id}-outfit`} value={outfitId} required onChange={event => {
-              setOutfitId(event.target.value)
-              setResult(null)
-            }}>
-              <option value="">Elige un outfit</option>
-              {outfits.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-            </select>
-            <label htmlFor={`${id}-makeup`}>Maquillaje recomendado</label>
-            <select id={`${id}-makeup`} value={makeupId} required onChange={event => {
-              setMakeupId(event.target.value)
-              setResult(null)
-            }}>
-              <option value="">Elige un maquillaje</option>
-              {makeups.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-            </select>
+            <legend>Tu foto facial</legend>
+            {!facePhoto && <FaceCamera onCapture={changeFacePhoto} />}
+            <PhotoPicker photo={facePhoto} onChange={changeFacePhoto} facial />
           </fieldset>
-          <p id={`${id}-privacy`}>{mode === 'simulated' ? 'La foto se enviará al servidor de prueba para validar el archivo.'
-            : 'Enviaremos tu foto a OpenAI para aplicar el look. OpenAI puede conservarla hasta 30 días para supervisar el uso y, en ciertos casos, más tiempo para revisión de seguridad.'}</p>
-          {mode === 'openai' && <p><a href="https://developers.openai.com/api/docs/guides/your-data">Cómo trata OpenAI los datos de la API</a></p>}
-          <label className="try-on-consent">
-            <input type="checkbox" checked={consent} required disabled={pending} aria-describedby={`${id}-privacy`}
-              onChange={event => {
-                setConsent(event.target.checked)
+        </>}
+        {!facial && !photo && <>
+          <p>Para probar el look completo, añade una foto de cuerpo entero con el rostro visible.</p>
+          <Link className="button button--secondary" to="/foto">Añadir una foto</Link>
+        </>}
+        {selectedPhoto && <>
+          <form onSubmit={submit}>
+            <fieldset disabled={pending}>
+              <legend>Tu look</legend>
+              {!facial && <>
+                <label htmlFor={`${id}-outfit`}>Outfit recomendado</label>
+                <select id={`${id}-outfit`} value={outfitId} required onChange={event => {
+                  setOutfitId(event.target.value)
+                  setResult(null)
+                }}>
+                  <option value="">Elige un outfit</option>
+                  {outfits.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+                </select>
+              </>}
+              <label htmlFor={`${id}-makeup`}>Maquillaje recomendado</label>
+              <select id={`${id}-makeup`} value={makeupId} required onChange={event => {
+                setMakeupId(event.target.value)
                 setResult(null)
-              }} />
-            {mode === 'simulated' ? 'Autorizo el envío de mi foto al servidor de prueba' : 'Autorizo el envío de mi foto a OpenAI para editarla'}
-          </label>
-          <div className="actions">
-            <Button type="submit" disabled={!outfit || !makeup || !consent || pending}>Probar en mi foto</Button>
-          </div>
-        </form>
-        <p role="status">{pending ? 'Preparando la comparación…' : result ? 'Comparación lista.' : ''}</p>
-        {error && <p className="field-error" role="alert">{error}</p>}
-        {result && <PhotoComparison photo={photo} result={result} />}
+              }}>
+                <option value="">Elige un maquillaje</option>
+                {makeups.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+              </select>
+            </fieldset>
+            <p id={`${id}-privacy`}>{mode === 'simulated' ? 'La foto se enviará al servidor de prueba para validar el archivo.'
+              : `Enviaremos tu foto a OpenAI para aplicar ${facial ? 'el maquillaje' : 'el look'}. OpenAI puede conservarla hasta 30 días para supervisar el uso y, en ciertos casos, más tiempo para revisión de seguridad.`}</p>
+            {mode === 'openai' && <p><a href="https://developers.openai.com/api/docs/guides/your-data">Cómo trata OpenAI los datos de la API</a></p>}
+            <label className="try-on-consent">
+              <input type="checkbox" checked={consent} required disabled={pending} aria-describedby={`${id}-privacy`}
+                onChange={event => {
+                  setConsent(event.target.checked)
+                  setResult(null)
+                }} />
+              {mode === 'simulated' ? 'Autorizo el envío de mi foto al servidor de prueba' : 'Autorizo el envío de mi foto a OpenAI para editarla'}
+            </label>
+            <div className="actions">
+              <Button type="submit" disabled={(!facial && !outfit) || !makeup || !consent || pending}>{facial ? 'Probar maquillaje en mi rostro' : 'Probar en mi foto'}</Button>
+            </div>
+          </form>
+          <p role="status">{pending ? 'Preparando la comparación…' : result ? 'Comparación lista.' : ''}</p>
+          {error && <p className="field-error" role="alert">{error}</p>}
+          {result && <PhotoComparison photo={selectedPhoto} result={result} facial={facial} />}
+        </>}
       </>}
     </Card>
   </section>

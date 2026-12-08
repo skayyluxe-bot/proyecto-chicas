@@ -6,7 +6,7 @@ const endpoint = `${import.meta.env.BASE_URL}${tryOnPath}`
 
 export interface TryOnRequest {
   photo: File
-  outfit: Outfit
+  outfit?: Outfit
   makeup: Makeup
   mode: Exclude<TryOnMode, 'disabled'>
 }
@@ -31,7 +31,9 @@ export async function requestTryOn(request: TryOnRequest, signal: AbortSignal): 
       'Content-Type': request.photo.type,
       [tryOnHeaders.mode]: request.mode,
       [tryOnHeaders.consent]: 'true',
-      [tryOnHeaders.outfit]: request.outfit.id,
+      ...(request.outfit
+        ? { [tryOnHeaders.outfit]: request.outfit.id }
+        : { [tryOnHeaders.target]: 'makeup' }),
       [tryOnHeaders.makeup]: request.makeup.id,
     },
     body: request.photo,

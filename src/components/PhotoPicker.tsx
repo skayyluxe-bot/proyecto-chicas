@@ -5,12 +5,13 @@ import { Button } from './Button'
 interface PhotoPickerProps {
   photo: File | null
   onChange: (file: File | null) => void
+  facial?: boolean
 }
 
 const maxPhotoBytes = 5 * 1024 * 1024
 const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
-export function PhotoPicker({ photo, onChange }: PhotoPickerProps) {
+export function PhotoPicker({ photo, onChange, facial = false }: PhotoPickerProps) {
   const id = useId()
   const [error, setError] = useState('')
   const [cameraSupported] = useState(() => 'capture' in document.createElement('input'))
@@ -43,7 +44,7 @@ export function PhotoPicker({ photo, onChange }: PhotoPickerProps) {
     onChange(file)
   }
 
-  return <section aria-label="Fotografía de referencia">
+  return <section aria-label={facial ? 'Fotografía facial' : 'Fotografía de referencia'}>
     <p id={`${id}-privacy`}>La fotografía es solo una referencia visual; esta versión no analiza imágenes.</p>
     <p id={`${id}-formats`} className="muted">JPG, PNG o WebP · Máximo 5 MB. Como referencia, la foto queda en tu navegador. El probador virtual te pedirá autorización antes de enviarla.</p>
     <label htmlFor={`${id}-gallery`}>{photo ? 'Cambiar fotografía de la galería' : 'Seleccionar de la galería'}</label>
@@ -51,8 +52,8 @@ export function PhotoPicker({ photo, onChange }: PhotoPickerProps) {
       aria-describedby={`${id}-formats ${id}-privacy${error ? ` ${id}-error` : ''}`} aria-invalid={!!error || undefined} />
     {cameraSupported && <>
       <p className="muted">En dispositivos compatibles puedes tomar una fotografía con la cámara.</p>
-      <label htmlFor={`${id}-camera`}>Tomar una fotografía</label>
-      <input id={`${id}-camera`} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={selectFile}
+      <label htmlFor={`${id}-camera`}>{facial ? 'Tomar una foto facial con la cámara frontal' : 'Tomar una fotografía'}</label>
+      <input id={`${id}-camera`} type="file" accept="image/jpeg,image/png,image/webp" capture={facial ? 'user' : 'environment'} onChange={selectFile}
         aria-describedby={`${id}-formats ${id}-privacy${error ? ` ${id}-error` : ''}`} aria-invalid={!!error || undefined} />
     </>}
     {error && <p id={`${id}-error`} className="field-error" role="alert">{error}</p>}

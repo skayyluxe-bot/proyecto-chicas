@@ -5,6 +5,7 @@ export const tryOnHeaders = {
   outfit: 'x-try-on-outfit',
   makeup: 'x-try-on-makeup',
   mode: 'x-try-on-mode',
+  target: 'x-try-on-target',
 } as const
 
 export type TryOnMode = 'disabled' | 'simulated' | 'openai'

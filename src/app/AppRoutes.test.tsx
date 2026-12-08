@@ -1,10 +1,11 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HashRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from './AppRoutes'
 import { ConsultationProvider } from '../state/ConsultationContext'
 import { ResultsView } from '../components/ResultsView'
+import { FaceCamera } from '../components/virtual-try-on/FaceCamera'
 import * as tryOnClient from '../components/virtual-try-on/tryOnClient'
 import { outfits } from '../data/outfits'
 import { makeups } from '../data/makeups'
@@ -182,12 +183,39 @@ describe('Rutas y consulta compartida', () => {
 describe('Probador virtual', () => {
   beforeEach(() => {
     vi.spyOn(tryOnClient, 'getTryOnMode').mockResolvedValue('simulated')
-    vi.spyOn(tryOnClient, 'requestTryOn').mockImplementation(async ({ outfit }) => {
+    vi.spyOn(tryOnClient, 'requestTryOn').mockImplementation(async ({ outfit, makeup }) => {
       await new Promise(resolve => setTimeout(resolve, 350))
-      return { imageUrl: outfit.imagen, simulated: true }
+      return { imageUrl: outfit?.imagen ?? makeup.imagen, simulated: true }
     })
   })
   afterEach(() => vi.restoreAllMocks())
+
+  it('captura un JPEG de la cámara frontal y libera la cámara', async () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
+    const stop = vi.fn()
+    const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop }] })
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } })
+    try {
+      const user = userEvent.setup()
+      const onCapture = vi.fn()
+      const drawImage = vi.fn()
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D)
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(new Blob(['jpeg'], { type: 'image/jpeg' })))
+      render(<FaceCamera onCapture={onCapture} />)
+      await user.click(screen.getByRole('button', { name: 'Abrir cámara frontal' }))
+      const video = screen.getByLabelText('Vista en directo de la cámara frontal')
+      Object.defineProperties(video, { videoWidth: { value: 1280 }, videoHeight: { value: 720 } })
+      fireEvent.loadedData(video)
+      await user.click(screen.getByRole('button', { name: 'Tomar foto facial' }))
+      expect(getUserMedia).toHaveBeenCalledWith({ video: { facingMode: 'user' }, audio: false })
+      expect(drawImage).toHaveBeenCalledWith(video, 0, 0, 1280, 720)
+      expect(onCapture).toHaveBeenCalledWith(expect.objectContaining({ name: 'foto-facial.jpg', type: 'image/jpeg' }))
+      expect(stop).toHaveBeenCalledOnce()
+    } finally {
+      if (original) Object.defineProperty(navigator, 'mediaDevices', original)
+      else Reflect.deleteProperty(navigator, 'mediaDevices')
+    }
+  })
 
   async function openTryOn() {
     const user = userEvent.setup()
@@ -206,6 +234,25 @@ describe('Probador virtual', () => {
     await user.selectOptions(panel.getByLabelText('Outfit recomendado'), panel.getByRole('option', { name: 'Fiesta urbana' }))
     await user.selectOptions(panel.getByLabelText('Maquillaje recomendado'), panel.getByRole('option', { name: 'Luz de noche' }))
   }
+
+  it('prueba el maquillaje con una foto facial sin exigir un outfit', async () => {
+    const user = userEvent.setup()
+    renderApp('/ocasion')
+    await user.selectOptions(screen.getByLabelText('Ocasión (obligatoria)'), 'fiesta')
+    await user.click(screen.getByRole('button', { name: 'Recomendar sin fotografía' }))
+    const panel = within(screen.getByRole('region', { name: 'Probador virtual' }))
+    await user.selectOptions(await panel.findByLabelText('Qué quieres probar'), 'makeup')
+    const photo = new File(['rostro'], 'rostro.jpg', { type: 'image/jpeg' })
+    await user.upload(panel.getByLabelText('Seleccionar de la galería'), photo)
+    await user.selectOptions(panel.getByLabelText('Maquillaje recomendado'), panel.getByRole('option', { name: 'Luz de noche' }))
+    expect(panel.queryByLabelText('Outfit recomendado')).not.toBeInTheDocument()
+    const submit = panel.getByRole('button', { name: 'Probar maquillaje en mi rostro' })
+    expect(submit).toBeDisabled()
+    await user.click(panel.getByRole('checkbox'))
+    await user.click(submit)
+    expect(tryOnClient.requestTryOn).toHaveBeenCalledWith(expect.objectContaining({ photo, outfit: undefined, makeup: expect.objectContaining({ nombre: 'Luz de noche' }) }), expect.any(AbortSignal))
+    expect(await panel.findByText('Después · Ilustración de ejemplo')).toBeVisible()
+  }, 30000)
 
   it('exige elegir el look y autorizar antes de mostrar la comparación simulada', async () => {
     const { user, photo, panel } = await openTryOn()
