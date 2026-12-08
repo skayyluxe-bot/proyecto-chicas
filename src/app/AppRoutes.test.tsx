@@ -48,6 +48,15 @@ describe('Rutas y consulta compartida', () => {
     expect(screen.getByText('Rosa profundo')).toBeVisible()
     expect(screen.getByText(/Empieza con poco producto en el centro de la mejilla/)).toBeVisible()
     expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getAllByRole('figure')).toHaveLength(3)
+    expect(screen.getByText('Centro de las mejillas, hacia las sienes')).toBeVisible()
+  })
+
+  it('indica en qué zona del ojo se aplica cada color de un dúo', () => {
+    renderApp('/catalogo/maquillaje/mk-fiesta-natural?tono=4')
+    expect(screen.getByText('Cacao').parentElement).toHaveTextContent('Párpado móvil Cacao')
+    expect(screen.getByText('espresso').parentElement).toHaveTextContent('Pliegue espresso')
+    expect(screen.getByText('Párpados móviles y pliegues')).toBeVisible()
   })
 
   it.each([

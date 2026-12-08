@@ -1,0 +1,105 @@
+.makeup-step {
+  padding-block: 1rem;
+}
+
+.makeup-step + .makeup-step {
+  border-top: 1px solid var(--color-border);
+}
+
+.makeup-step__content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 40rem) {
+  .makeup-step__content {
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 15rem);
+  }
+}
+
+.application-map {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.application-map__face {
+  --feature: #382726;
+  --marker: #be1456;
+  position: relative;
+  width: 7rem;
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--feature);
+  border-radius: 48% 48% 50% 50% / 38% 38% 62% 62%;
+  background: var(--skin);
+}
+
+.application-map__pair::before,
+.application-map__pair::after,
+.application-map__mark::before,
+.application-map__mark::after {
+  content: '';
+  position: absolute;
+  top: var(--top);
+  width: var(--width);
+  height: var(--height);
+  border-radius: var(--shape, 50%);
+}
+
+.application-map__pair::before,
+.application-map__mark::before { left: var(--side); }
+.application-map__pair::after,
+.application-map__mark::after { right: var(--side); }
+
+.application-map__brows {
+  --top: 31%; --side: 15%; --width: 23%; --height: 7%;
+}
+
+.application-map__brows::before,
+.application-map__brows::after { border-top: 2px solid var(--feature); }
+
+.application-map__eyes {
+  --top: 43%; --side: 16%; --width: 22%; --height: 7%;
+}
+
+.application-map__eyes::before,
+.application-map__eyes::after {
+  border-top: 1px solid var(--feature);
+  background: radial-gradient(circle at center, var(--feature) 24%, transparent 28%);
+}
+
+.application-map__nose,
+.application-map__mouth { position: absolute; border-radius: 50%; }
+.application-map__nose { inset: 49% 44% 37%; border-bottom: 1px solid var(--feature); }
+.application-map__mouth { inset: 69% 34% 22%; border: 1px solid var(--feature); }
+
+.application-map__mark::before,
+.application-map__mark::after {
+  border: 1px solid #fff;
+  background: var(--marker);
+  box-shadow: 0 0 0 1px #741139;
+}
+
+.application-map__mark--lid { --top: 39%; --side: 16%; --width: 22%; --height: 6%; }
+.application-map__mark--lid-center { --top: 38%; --side: 22%; --width: 10%; --height: 8%; }
+.application-map__mark--crease { --top: 35%; --side: 16%; --width: 22%; --height: 3%; }
+.application-map__mark--inner { --top: 44%; --side: 37%; --width: 5%; --height: 5%; }
+.application-map__mark--outer { --top: 39%; --side: 13%; --width: 7%; --height: 7%; }
+.application-map__mark--liner { --top: 42%; --side: 16%; --width: 22%; --height: 2%; }
+.application-map__mark--liner-outer { --top: 42%; --side: 14%; --width: 13%; --height: 2%; }
+.application-map__mark--lashes { --top: 38%; --side: 16%; --width: 22%; --height: 5%; }
+.application-map__mark--cheeks { --top: 53%; --side: 11%; --width: 24%; --height: 11%; }
+.application-map__mark--lips { --top: 69%; --side: 34%; --width: 32%; --height: 9%; }
+.application-map__mark--lip-center { --top: 74%; --side: 44%; --width: 12%; --height: 4%; --marker: #f57ead; }
+.application-map__mark--lip-outline { --top: 68%; --side: 32%; --width: 36%; --height: 11%; --marker: transparent; }
+
+.application-map__mark--lips::after,
+.application-map__mark--lip-center::after,
+.application-map__mark--lip-outline::after { content: none; }
