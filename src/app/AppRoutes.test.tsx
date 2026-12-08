@@ -50,6 +50,9 @@ describe('Rutas y consulta compartida', () => {
     expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(3)
     expect(screen.getAllByRole('figure')).toHaveLength(3)
     expect(screen.getByText('Centro de las mejillas, hacia las sienes')).toBeVisible()
+    for (const figure of screen.getAllByRole('figure')) {
+      expect(figure.querySelector('img')).toHaveAttribute('src', '/images/makeup-guides/profunda.jpg')
+    }
   })
 
   it('indica en qué zona del ojo se aplica cada color de un dúo', () => {

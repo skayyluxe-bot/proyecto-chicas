@@ -4,6 +4,7 @@ import { makeupGuides, skinTones } from '../../data/makeupGuides'
 import type { MakeupZone } from '../../data/makeupGuides'
 import { makeups } from '../../data/makeups'
 import { MakeupApplicationMap } from './MakeupApplicationMap'
+import { applicationPortraits } from './applicationPortraits'
 
 const shadowAreas: Partial<Record<MakeupZone, readonly [string, string]>> = {
   'lid-crease': ['Párpado móvil', 'Pliegue'],
@@ -19,6 +20,7 @@ export function MakeupStepsPage() {
   const guide = makeup && makeupGuides[makeup.id]
   const toneIndex = Math.max(0, skinTones.findIndex((_, index) => String(index) === searchParams.get('tono')))
   const tone = skinTones[toneIndex]
+  const portrait = applicationPortraits[tone.label]
 
   if (!makeup || !guide) return <>
     <h1>Guía de maquillaje no disponible</h1>
@@ -47,12 +49,13 @@ export function MakeupStepsPage() {
                   )) : <p>Tono del producto <strong>{shade}</strong></p>}
                   <p>{instruction}</p>
                 </div>
-                <MakeupApplicationMap zone={zone} skinColor={tone.color} />
+                <MakeupApplicationMap zone={zone} portrait={portrait} />
               </div>
             </li>
           )
         })}
       </ol>
+      <p className="muted"><a href={`https://unsplash.com/photos/${portrait.photoId}`}>Fotografía de {portrait.author} en Unsplash</a></p>
     </Card>
     <p><Link to="/catalogo">Volver al catálogo</Link></p>
   </>
