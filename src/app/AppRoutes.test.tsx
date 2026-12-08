@@ -48,8 +48,14 @@ describe('Rutas y consulta compartida', () => {
     expect(screen.getByRole('heading', { name: 'Rosa de cumpleaños' })).toBeVisible()
     expect(screen.getByText('Rosa profundo')).toBeVisible()
     expect(screen.getByText(/Empieza con poco producto en el centro de la mejilla/)).toBeVisible()
-    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(3)
-    expect(screen.getAllByRole('figure')).toHaveLength(3)
+    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(7)
+    expect(screen.getAllByRole('figure')).toHaveLength(7)
+    expect(screen.getByRole('heading', { name: 'Base ligera' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Corrector fluido' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Bronceador mate' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Contorno mate' })).toBeVisible()
+    const foundation = screen.getByText('Frente, nariz, mejillas y mentón').closest('figure')
+    expect(foundation?.querySelector('.application-map__mark--base-forehead')).toHaveStyle('--product-color: #5d3c2e')
     expect(screen.getByText('Centro de las mejillas, hacia las sienes')).toBeVisible()
     for (const figure of screen.getAllByRole('figure')) {
       expect(figure.querySelector('img')).toHaveAttribute('src', '/images/makeup-guides/profunda.jpg')
@@ -61,6 +67,9 @@ describe('Rutas y consulta compartida', () => {
     expect(screen.getByText('Cacao').parentElement).toHaveTextContent('Párpado móvil Cacao')
     expect(screen.getByText('espresso').parentElement).toHaveTextContent('Pliegue espresso')
     expect(screen.getByText('Párpados móviles y pliegues')).toBeVisible()
+    const eyes = screen.getByText('Párpados móviles y pliegues').closest('figure')
+    expect(eyes?.querySelector('.application-map__mark--lid')).toHaveStyle('--product-color: #674837')
+    expect(eyes?.querySelector('.application-map__mark--crease')).toHaveStyle('--product-color: #392b28')
   })
 
   it.each([

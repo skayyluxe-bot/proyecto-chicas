@@ -13,6 +13,20 @@
   align-items: start;
 }
 
+.makeup-step__shade {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.makeup-step__swatch {
+  flex: 0 0 1.15rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--color-control-border);
+  border-radius: 50%;
+  background: var(--product-color);
+}
+
 @media (min-width: 40rem) {
   .makeup-step__content {
     grid-template-columns: minmax(0, 1fr) minmax(10rem, 15rem);
@@ -42,12 +56,29 @@
 
 .application-map__mark {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) rotate(var(--angle));
   border-radius: 50%;
-  border: 1px solid #fff;
-  background: #f3257d99;
-  box-shadow: 0 0 0 1px #681034;
+  background: radial-gradient(ellipse, var(--product-color) 30%, transparent 73%);
+  opacity: 0.85;
 }
 
-.application-map__mark--lip-center { background: #ff88b8; }
-.application-map__mark--lip-outline { background: transparent; }
+.application-map__mark--liner,
+.application-map__mark--liner-outer,
+.application-map__mark--lashes {
+  background: var(--product-color);
+  border-radius: 50% 50% 25% 25%;
+}
+
+.application-map__mark--lips {
+  background: var(--product-color);
+  opacity: 0.6;
+}
+
+.application-map__mark--lip-center {
+  background: radial-gradient(ellipse, #fff9 12%, transparent 72%);
+}
+
+.application-map__mark--lip-outline {
+  border: 1px solid var(--product-color);
+  background: transparent;
+}

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { makeupGuides, skinTones } from '../../data/makeupGuides'
@@ -34,22 +35,27 @@ export function MakeupStepsPage() {
     <p><strong>Tono de piel:</strong> {tone.label}</p>
     <Card className="makeup-guide">
       <h2>Cómo aplicar el maquillaje</h2>
-      <p>Las zonas resaltadas en rosa indican dónde aplicar cada producto.</p>
+      <p>Las muestras sobre el rostro indican dónde aplicar cada producto. Los colores son aproximados y pueden variar según la luz y el acabado.</p>
       <ol>
-        {guide.map(({ zone, type, names, instruction }) => {
+        {guide.map(({ zone, type, names, colors, instruction }) => {
           const shade = typeof names === 'string' ? names : names[toneIndex]
           const areas = shadowAreas[zone]
+          const swatches = (typeof colors === 'string' ? colors : colors[toneIndex]).split(' ')
+          const shades = areas ? shade.split(' y ') : [shade]
           return (
             <li key={type} className="makeup-step">
               <h3>{type}</h3>
               <div className="makeup-step__content">
                 <div>
-                  {areas ? shade.split(' y ').map((color, index) => (
-                    <p key={color}>{areas[index]} <strong>{color}</strong></p>
-                  )) : <p>Tono del producto <strong>{shade}</strong></p>}
+                  {shades.map((color, index) => (
+                    <p key={color} className="makeup-step__shade">
+                      <span className="makeup-step__swatch" aria-hidden="true" style={{ '--product-color': swatches[index] } as CSSProperties} />
+                      <span>{areas?.[index] ?? 'Tono del producto'} <strong>{color}</strong></span>
+                    </p>
+                  ))}
                   <p>{instruction}</p>
                 </div>
-                <MakeupApplicationMap zone={zone} portrait={portrait} />
+                <MakeupApplicationMap zone={zone} portrait={portrait} colors={swatches} />
               </div>
             </li>
           )
