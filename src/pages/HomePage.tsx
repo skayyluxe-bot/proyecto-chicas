@@ -10,12 +10,12 @@ const steps = [
     description: 'Cumpleaños, fiestas, cenas formales, salidas casuales y graduaciones.',
   },
   {
-    image: 'makeup-natural.svg',
+    image: 'mk-cena-natural.jpg',
     title: 'Dale tu toque',
     description: 'Elige tu estilo de ropa y maquillaje. Puedes agregar una foto como referencia.',
   },
   {
-    image: 'makeup-glam.svg',
+    image: 'mk-cumpleanos-glam.jpg',
     title: 'Descubre combinaciones',
     description: 'Encuentra outfits y maquillajes pensados para tu ocasión.',
   },

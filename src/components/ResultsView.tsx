@@ -1,5 +1,6 @@
 import type { Makeup, Outfit } from '../domain/types'
 import { Card } from './Card'
+import { MakeupGuide } from './MakeupGuide'
 
 interface ResultsViewProps {
   outfits: Outfit[]
@@ -26,10 +27,11 @@ export function ResultsView({ outfits, makeups }: ResultsViewProps) {
       <h2 id="makeup-results-title">Maquillajes para acompañarte</h2>
       {makeups.length === 0 ? <Card><p>No hay maquillajes para mostrar. Puedes cambiar tus preferencias o explorar el catálogo.</p></Card> :
         <div className="steps">{makeups.map(makeup => <Card key={makeup.id}>
-          <img src={makeup.imagen} alt={`Ilustración de referencia de maquillaje: ${makeup.nombre}`} style={referenceImageStyle} />
-          <p className="muted">Ilustración de referencia · {makeup.intensidad === 'glam' ? 'Glam' : 'Natural'}</p>
+          <img src={makeup.imagen} alt={`Imagen de referencia de maquillaje: ${makeup.nombre}`} style={referenceImageStyle} />
+          <p className="muted">Imagen de referencia · {makeup.intensidad === 'glam' ? 'Glam' : 'Natural'}</p>
           <h3>{makeup.nombre}</h3>
           <p>{makeup.descripcion}</p>
+          <MakeupGuide makeupId={makeup.id} />
         </Card>)}</div>}
     </section>
   </>
