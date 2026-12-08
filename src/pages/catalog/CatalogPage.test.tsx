@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { CatalogPage } from '../CatalogPage'
 
 describe('Catálogo visual', () => {
-  it('muestra el tipo, nombre y aplicación de los productos según el tono elegido', async () => {
+  it('conserva el tono elegido en el enlace a los pasos detallados', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><CatalogPage /></MemoryRouter>)
     const [summary] = screen.getAllByText('Ver productos y pasos')
@@ -20,8 +20,10 @@ describe('Catálogo visual', () => {
     await user.selectOptions(selector, guide.getByRole('option', { name: 'Profunda' }))
     expect(guide.getByText('Rosa profundo')).toBeVisible()
     expect(guide.queryByText('Rosa pétalo')).not.toBeInTheDocument()
-    expect(guide.getByText(/Da pequeños toques en las mejillas/)).toBeVisible()
     expect(guide.getByText('Transparente')).toBeVisible()
+    const link = guide.getByRole('link', { name: /Ver pasos detallados/ })
+    expect(link).toHaveAttribute('href', '#/catalogo/maquillaje/mk-cumpleanos-natural?tono=4')
+    expect(link).toHaveAttribute('target', '_blank')
   })
 
   it('permite comparar los cinco tonos de piel en cada maquillaje', async () => {

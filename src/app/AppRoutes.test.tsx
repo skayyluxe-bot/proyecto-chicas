@@ -42,6 +42,14 @@ afterAll(() => vi.unstubAllGlobals())
 beforeEach(() => { window.history.replaceState(null, '', '/#/') })
 
 describe('Rutas y consulta compartida', () => {
+  it('abre la guía detallada directamente con el maquillaje y tono de la URL', () => {
+    renderApp('/catalogo/maquillaje/mk-cumpleanos-natural?tono=4')
+    expect(screen.getByRole('heading', { name: 'Rosa de cumpleaños' })).toBeVisible()
+    expect(screen.getByText('Rosa profundo')).toBeVisible()
+    expect(screen.getByText(/Empieza con poco producto en el centro de la mejilla/)).toBeVisible()
+    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(3)
+  })
+
   it.each([
     ['/', 'Tu ocasión.Tu propio estilo.'],
     ['/ocasion', 'Ocasión y preferencias'],
