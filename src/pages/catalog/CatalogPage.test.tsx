@@ -1,10 +1,23 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { CatalogPage } from '../CatalogPage'
 
 describe('Catálogo visual', () => {
+  it('permite comparar los cinco tonos de piel en cada maquillaje', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter><CatalogPage /></MemoryRouter>)
+    const controls = screen.getAllByText('Comparar tonos de piel')
+    expect(controls).toHaveLength(10)
+    const listName = 'Tonos de piel para Rosa de cumpleaños'
+    expect(controls[0].closest('details')).not.toHaveAttribute('open')
+    await user.click(controls[0])
+    expect(controls[0].closest('details')).toHaveAttribute('open')
+    const tones = within(screen.getByRole('list', { name: listName })).getAllByRole('listitem')
+    expect(tones.map(tone => tone.textContent)).toEqual(['Clara', 'Media clara', 'Media', 'Morena', 'Profunda'])
+  })
+
   it('muestra las 25 opciones con imágenes y permite filtrar por categoría', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><CatalogPage /></MemoryRouter>)

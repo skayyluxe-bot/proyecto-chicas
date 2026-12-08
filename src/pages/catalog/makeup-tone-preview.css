@@ -1,0 +1,68 @@
+.makeup-tone-preview {
+  margin-block: 1rem;
+}
+
+.makeup-tone-preview summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.makeup-tone-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr));
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+}
+
+.makeup-tone-grid figure {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.5rem 0.15rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+.makeup-face {
+  --color-strength: 62%;
+  position: relative;
+  width: 3.4rem;
+  aspect-ratio: 4 / 5;
+  border-radius: 48% 48% 48% 48% / 38% 38% 62% 62%;
+  border: 1px solid color-mix(in srgb, var(--skin), #2e1d1a 35%);
+  background:
+    radial-gradient(ellipse at 25% 58%, color-mix(in srgb, var(--blush) var(--color-strength), transparent), transparent 19%),
+    radial-gradient(ellipse at 75% 58%, color-mix(in srgb, var(--blush) var(--color-strength), transparent), transparent 19%),
+    radial-gradient(ellipse at 50% 49%, color-mix(in srgb, var(--skin), white 22%), transparent 24%),
+    var(--skin);
+}
+
+.makeup-face--glam {
+  --color-strength: 92%;
+}
+
+.makeup-face__eyes::before,
+.makeup-face__eyes::after {
+  position: absolute;
+  top: 34%;
+  width: 26%;
+  height: 13%;
+  border-radius: 65% 65% 45% 45%;
+  border-bottom: 2px solid var(--liner);
+  background: color-mix(in srgb, var(--shadow) var(--color-strength), var(--skin));
+  content: '';
+}
+
+.makeup-face__eyes::before { left: 14%; }
+.makeup-face__eyes::after { right: 14%; }
+
+.makeup-face__lips {
+  position: absolute;
+  inset: 68% 33% 20%;
+  border-radius: 38% 38% 50% 50%;
+  background: color-mix(in srgb, var(--lips) var(--color-strength), var(--skin));
+}
