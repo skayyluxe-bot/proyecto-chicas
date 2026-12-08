@@ -5,6 +5,25 @@ import { describe, expect, it } from 'vitest'
 import { CatalogPage } from '../CatalogPage'
 
 describe('Catálogo visual', () => {
+  it('muestra el tipo, nombre y aplicación de los productos según el tono elegido', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter><CatalogPage /></MemoryRouter>)
+    const [summary] = screen.getAllByText('Ver productos y pasos')
+    const details = summary.closest('details')!
+    await user.click(summary)
+
+    const guide = within(details)
+    const selector = guide.getByLabelText('Tono de piel para la guía')
+    expect(guide.getAllByRole('option')).toHaveLength(5)
+    expect(guide.getByText('Rubor en crema')).toBeVisible()
+    expect(guide.getByText('Rosa pétalo')).toBeVisible()
+    await user.selectOptions(selector, guide.getByRole('option', { name: 'Profunda' }))
+    expect(guide.getByText('Rosa profundo')).toBeVisible()
+    expect(guide.queryByText('Rosa pétalo')).not.toBeInTheDocument()
+    expect(guide.getByText(/Da pequeños toques en las mejillas/)).toBeVisible()
+    expect(guide.getByText('Transparente')).toBeVisible()
+  })
+
   it('permite comparar los cinco tonos de piel en cada maquillaje', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><CatalogPage /></MemoryRouter>)

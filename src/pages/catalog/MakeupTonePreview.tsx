@@ -1,14 +1,7 @@
 import type { CSSProperties } from 'react'
+import { skinTones } from '../../data/makeupGuides'
 import type { Makeup } from '../../domain/types'
 import './makeup-tone-preview.css'
-
-const skinTones = [
-  { label: 'Clara', color: '#f5d0b7' },
-  { label: 'Media clara', color: '#d9a17a' },
-  { label: 'Media', color: '#b77d52' },
-  { label: 'Morena', color: '#875239' },
-  { label: 'Profunda', color: '#543529' },
-]
 
 const palettes: Record<string, { shadow: string; liner: string; blush: string; lips: string }> = {
   'mk-cumpleanos-natural': { shadow: '#c8999f', liner: '#62423c', blush: '#e06890', lips: '#c47e85' },
