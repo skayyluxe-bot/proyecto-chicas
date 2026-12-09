@@ -1,6 +1,6 @@
 import type { Outfit } from '../domain/types'
 
-const outfitImage = (id: string) => `${import.meta.env.BASE_URL}images/${id}.jpg`
+const outfitImage = (id: string) => `${import.meta.env?.BASE_URL ?? '/'}images/${id}.jpg`
 
 export const outfits: Outfit[] = [
   { id: 'of-cumpleanos-01', nombre: 'Cumpleaños entre amigas', descripcion: 'Una combinación cómoda de denim y tonos claros para celebrar durante el día.', ocasiones: ['cumpleanos'], estilos: ['casual'], prendas: ['Jeans rectos', 'Blusa blanca', 'Zapatillas beige'], imagen: outfitImage('of-cumpleanos-01'), makeupIds: ['mk-cumpleanos-natural'] },

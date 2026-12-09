@@ -1,4 +1,5 @@
 export const tryOnPath = 'api/try-on'
+export const tryOnTransferLimit = 4_000_000
 
 export const tryOnHeaders = {
   consent: 'x-try-on-consent',

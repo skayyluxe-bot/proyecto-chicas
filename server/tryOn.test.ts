@@ -2,7 +2,7 @@
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { tryOnHeaders } from '../src/domain/tryOn'
+import { tryOnHeaders, tryOnTransferLimit } from '../src/domain/tryOn'
 import { createImageEditor } from './imageEditor'
 import { configuredTryOn, createTryOnHandler } from './tryOn'
 
@@ -36,8 +36,38 @@ afterEach(async () => {
 })
 
 describe('Servicio del probador virtual', () => {
+  it('lee la foto sin un analizador de formularios en la función de Vercel', async () => {
+    vi.stubEnv('TRY_ON_MODE', 'simulated')
+    try {
+      const { default: handler } = await import('../api/try-on')
+      const service = await serve(handler)
+      expect(await service.mode()).toEqual({ mode: 'simulated' })
+      expect((await service.submit({}, Buffer.alloc(tryOnTransferLimit + 1))).status).toBe(413)
+      const response = await service.submit()
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({ imageUrl: expect.stringContaining('of-fiesta-02.jpg'), simulated: true })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('devuelve el JPEG binario y rechaza una salida que supera el límite de Vercel', async () => {
+    const image = Buffer.from([255, 216, 255, 217])
+    const edit = vi.fn()
+      .mockResolvedValueOnce({ image, usage: {} })
+      .mockResolvedValueOnce({ image: Buffer.alloc(tryOnTransferLimit + 1), usage: {} })
+    const service = await serve(createTryOnHandler({ mode: 'openai', edit, binaryResult: true, log: vi.fn() }))
+    const patch = { [tryOnHeaders.mode]: 'openai' }
+    const response = await service.submit(patch)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('image/jpeg')
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(image)
+    expect((await service.submit(patch)).status).toBe(502)
+  })
+
   it('solicita únicamente maquillaje cuando la foto es facial', async () => {
-    const edit = vi.fn().mockResolvedValue({ imageUrl: 'data:image/jpeg;base64,QUJD', usage: {} })
+    const edit = vi.fn().mockResolvedValue({ image: Buffer.from('QUJD', 'base64'), usage: {} })
     const service = await serve(createTryOnHandler({ mode: 'openai', edit, log: vi.fn() }))
     const patch = { [tryOnHeaders.mode]: 'openai', [tryOnHeaders.target]: 'makeup' }
     expect((await service.submit({ ...patch, [tryOnHeaders.outfit]: 'of-fiesta-02' })).status).toBe(400)

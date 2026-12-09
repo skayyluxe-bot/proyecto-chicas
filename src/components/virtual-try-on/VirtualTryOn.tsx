@@ -5,9 +5,10 @@ import type { Makeup, Outfit } from '../../domain/types'
 import { Button } from '../Button'
 import { Card } from '../Card'
 import { PhotoPicker } from '../PhotoPicker'
-import type { TryOnMode, TryOnResult } from '../../domain/tryOn'
+import type { TryOnMode } from '../../domain/tryOn'
 import { FaceCamera } from './FaceCamera'
 import { getTryOnMode, requestTryOn } from './tryOnClient'
+import type { TryOnPreview } from './tryOnClient'
 import './virtualTryOn.css'
 
 interface VirtualTryOnProps {
@@ -16,8 +17,9 @@ interface VirtualTryOnProps {
   makeups: Makeup[]
 }
 
-function PhotoComparison({ photo, result, facial }: { photo: File; result: TryOnResult; facial: boolean }) {
+function PhotoComparison({ photo, result, facial }: { photo: File; result: TryOnPreview; facial: boolean }) {
   const original = useRef<HTMLImageElement>(null)
+  const edited = useRef<HTMLImageElement>(null)
 
   useEffect(() => {
     const image = original.current
@@ -27,13 +29,21 @@ function PhotoComparison({ photo, result, facial }: { photo: File; result: TryOn
     return () => URL.revokeObjectURL(url)
   }, [photo])
 
+  useEffect(() => {
+    const image = edited.current
+    if (!image || !('image' in result)) return
+    const url = URL.createObjectURL(result.image)
+    image.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [result])
+
   return <div className="steps try-on-comparison">
     <figure>
       <img ref={original} alt="Tu fotografía original" />
       <figcaption>Antes · Tu foto</figcaption>
     </figure>
     <figure>
-      <img src={result.imageUrl} alt={result.simulated ? 'Imagen de ejemplo del catálogo' : facial ? 'Tu fotografía con el maquillaje elegido' : 'Tu fotografía con el look elegido'} />
+      <img ref={edited} src={'imageUrl' in result ? result.imageUrl : undefined} alt={result.simulated ? 'Imagen de ejemplo del catálogo' : facial ? 'Tu fotografía con el maquillaje elegido' : 'Tu fotografía con el look elegido'} />
       <figcaption>{result.simulated ? 'Después · Ilustración de ejemplo' : facial ? 'Después · Aproximación del maquillaje' : 'Después · Aproximación del look'}</figcaption>
     </figure>
   </div>
@@ -47,7 +57,7 @@ export function VirtualTryOn({ photo, outfits, makeups }: VirtualTryOnProps) {
   const [outfitId, setOutfitId] = useState('')
   const [makeupId, setMakeupId] = useState('')
   const [consent, setConsent] = useState(false)
-  const [result, setResult] = useState<TryOnResult | null>(null)
+  const [result, setResult] = useState<TryOnPreview | null>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const activeRequest = useRef<AbortController | null>(null)
@@ -152,7 +162,7 @@ export function VirtualTryOn({ photo, outfits, makeups }: VirtualTryOnProps) {
               </select>
             </fieldset>
             <p id={`${id}-privacy`}>{mode === 'simulated' ? 'La foto se enviará al servidor de prueba para validar el archivo.'
-              : `Enviaremos tu foto a OpenAI para aplicar ${facial ? 'el maquillaje' : 'el look'}. OpenAI puede conservarla hasta 30 días para supervisar el uso y, en ciertos casos, más tiempo para revisión de seguridad.`}</p>
+              : `Tu foto pasará por nuestro servidor y se enviará a OpenAI para aplicar ${facial ? 'el maquillaje' : 'el look'}. OpenAI puede conservarla hasta 30 días para supervisar el uso y, en ciertos casos, más tiempo para revisión de seguridad.`}</p>
             {mode === 'openai' && <p><a href="https://developers.openai.com/api/docs/guides/your-data">Cómo trata OpenAI los datos de la API</a></p>}
             <label className="try-on-consent">
               <input type="checkbox" checked={consent} required disabled={pending} aria-describedby={`${id}-privacy`}

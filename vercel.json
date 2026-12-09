@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run typecheck && npx --no-install vite build",
+  "outputDirectory": "dist",
+  "fluid": true,
+  "functions": {
+    "api/try-on.ts": { "maxDuration": 150 }
+  }
+}

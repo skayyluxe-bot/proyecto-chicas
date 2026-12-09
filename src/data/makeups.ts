@@ -1,6 +1,6 @@
 import type { Makeup } from '../domain/types'
 
-const makeupImage = (id: string) => `${import.meta.env.BASE_URL}images/${id}.jpg`
+const makeupImage = (id: string) => `${import.meta.env?.BASE_URL ?? '/'}images/${id}.jpg`
 
 export const makeups: Makeup[] = [
   { id: 'mk-cumpleanos-natural', nombre: 'Rosa de cumpleaños', descripcion: 'Rubor rosado, párpados suaves y labios con brillo transparente para una celebración de día.', ocasiones: ['cumpleanos'], intensidad: 'natural', imagen: makeupImage('mk-cumpleanos-natural') },

@@ -20,7 +20,7 @@ interface EditUsage {
 }
 
 export interface ImageEditResult {
-  imageUrl: string
+  image: Buffer
   usage: EditUsage
 }
 
@@ -76,7 +76,7 @@ export function createImageEditor(apiKey: string, send: typeof fetch = fetch) {
     const image = data?.[0]?.b64_json
     if (typeof image !== 'string' || !image) throw new Error('El proveedor devolvió una imagen vacía.')
     return {
-      imageUrl: `data:image/jpeg;base64,${image}`,
+      image: Buffer.from(image, 'base64'),
       usage: {
         inputTokens: usage?.input_tokens,
         outputTokens: usage?.output_tokens,

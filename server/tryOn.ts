@@ -1,13 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { makeups } from '../src/data/makeups'
-import { outfits } from '../src/data/outfits'
-import { tryOnHeaders } from '../src/domain/tryOn'
+import { makeups } from '../src/data/makeups.js'
+import { outfits } from '../src/data/outfits.js'
+import { tryOnHeaders, tryOnTransferLimit } from '../src/domain/tryOn.js'
 import type { TryOnMode, TryOnResult } from '../src/domain/tryOn'
 import type { Makeup, Outfit } from '../src/domain/types'
-import { createImageEditor, ImageProviderError, photoExtensions } from './imageEditor'
+import { createImageEditor, ImageProviderError, photoExtensions } from './imageEditor.js'
 import type { PhotoType } from './imageEditor'
 
-const maxPhotoBytes = 5 * 1024 * 1024
 const windowMs = 60 * 60 * 1000
 const maxEditsPerHour = 10
 
@@ -33,7 +32,7 @@ function hasImageSignature(bytes: Buffer, type: PhotoType) {
   return bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
 }
 
-async function readPhoto(request: IncomingMessage) {
+async function readPhoto(request: IncomingMessage, maxPhotoBytes: number) {
   const type = request.headers['content-type']
   if (!type || !Object.hasOwn(photoExtensions, type)) throw new TryOnError(415)
   if (Number(request.headers['content-length']) > maxPhotoBytes) throw new TryOnError(413)
@@ -66,10 +65,13 @@ interface TryOnOptions {
   now?: () => number
   timeoutMs?: number
   log?: (details: Record<string, unknown>) => void
+  maxPhotoBytes?: number
+  binaryResult?: boolean
 }
 
 export function createTryOnHandler({
   mode, edit, now = Date.now, timeoutMs = 120_000, log = console.info,
+  maxPhotoBytes = 5 * 1024 * 1024, binaryResult = false,
 }: TryOnOptions) {
   const availableMode = mode === 'openai' && !edit ? 'disabled' : mode
   let active = false
@@ -109,7 +111,7 @@ export function createTryOnHandler({
       }
 
       response.on('close', onClose)
-      const input = await readPhoto(request)
+      const input = await readPhoto(request, maxPhotoBytes)
       signal.throwIfAborted()
       started = now()
       editTimes.push(started)
@@ -120,9 +122,19 @@ export function createTryOnHandler({
       }
       const result = await edit!({ ...input, prompt: buildPrompt(outfit, makeup) }, signal)
       signal.throwIfAborted()
+      if (binaryResult) {
+        if (result.image.byteLength > tryOnTransferLimit) throw new TryOnError(502)
+        response.writeHead(200, {
+          'Content-Type': 'image/jpeg',
+          'Content-Length': result.image.byteLength,
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        }).end(result.image)
+      } else {
+        const payload: TryOnResult = { imageUrl: `data:image/jpeg;base64,${result.image.toString('base64')}`, simulated: false }
+        json(response, 200, payload)
+      }
       log({ event: 'try_on', status: 200, durationMs: now() - started, ...result.usage })
-      const payload: TryOnResult = { imageUrl: result.imageUrl, simulated: false }
-      return json(response, 200, payload)
     } catch (error) {
       const status = timeout.aborted ? 504 : disconnected.signal.aborted ? 499 : error instanceof TryOnError ? error.status : 502
       if (started !== undefined && availableMode === 'openai') {
@@ -141,9 +153,9 @@ export function createTryOnHandler({
   }
 }
 
-export function configuredTryOn(env: NodeJS.ProcessEnv) {
-  if (env.TRY_ON_MODE === 'simulated') return createTryOnHandler({ mode: 'simulated' })
+export function configuredTryOn(env: NodeJS.ProcessEnv, options?: Pick<TryOnOptions, 'maxPhotoBytes' | 'binaryResult'>) {
+  if (env.TRY_ON_MODE === 'simulated') return createTryOnHandler({ ...options, mode: 'simulated' })
   const key = env.OPENAI_API_KEY?.trim()
-  if (env.TRY_ON_MODE === 'openai' && key) return createTryOnHandler({ mode: 'openai', edit: createImageEditor(key) })
+  if (env.TRY_ON_MODE === 'openai' && key) return createTryOnHandler({ ...options, mode: 'openai', edit: createImageEditor(key) })
   return createTryOnHandler({ mode: 'disabled' })
 }
